@@ -1,0 +1,24 @@
+name: ci
+on:
+  pull_request: { branches: [main] }
+  push: { branches: [main] }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: fc-kotlin-core }
+      - uses: actions/checkout@v4   # contract fixtures used by the tests
+        with: { repository: "${{ github.repository_owner }}/fc-contracts", path: fc-contracts }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: 1. Lint
+        run: ./gradlew :player-media3:lintDebug
+        working-directory: fc-kotlin-core
+      - name: 2. Unit tests (JVM, MockWebServer, no network egress)
+        run: ./gradlew :core:test :player-media3:testDebugUnitTest
+        working-directory: fc-kotlin-core
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: junit, path: "fc-kotlin-core/**/build/test-results/" }
